@@ -1,39 +1,30 @@
 <?php
 include 'config.php';
 
-// Pastikan parameter ownerEmail ada
-if (!isset($_GET['ownerEmail'])) {
-    echo json_encode(["error" => "Parameter ownerEmail tidak ditemukan"]);
-    exit;
-}
-
+// Ambil parameter ownerEmail dari aplikasi Android
 $ownerEmail = $_GET['ownerEmail'];
 
-// 1. Gunakan Prepared Statement untuk mencegah SQL Injection
-$sql = "SELECT b.id, p.name as petName, b.date, b.status, b.notes 
-        FROM bookings b 
-        JOIN pets p ON b.petId = p.id 
-        WHERE p.ownerEmail = ?";
+if ($ownerEmail == "ALL") {
+    // Jika yang minta adalah DOKTER, ambil SEMUA booking dari SEMUA user
+    $sql = "SELECT b.id, p.name as petName, b.date, b.status, b.notes 
+            FROM bookings b 
+            JOIN pets p ON b.petId = p.id 
+            ORDER BY b.id DESC";
+} else {
+    // Jika yang minta adalah USER biasa, ambil yang miliknya saja
+    $sql = "SELECT b.id, p.name as petName, b.date, b.status, b.notes 
+            FROM bookings b 
+            JOIN pets p ON b.petId = p.id 
+            WHERE p.ownerEmail = '$ownerEmail' 
+            ORDER BY b.id DESC";
+}
 
-$stmt = mysqli_prepare($conn, $sql);
-
-// 2. Bind parameter (s = string)
-mysqli_stmt_bind_param($stmt, "s", $ownerEmail);
-
-// 3. Eksekusi query
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-
+$result = mysqli_query($conn, $sql);
 $bookings = [];
 
 while($row = mysqli_fetch_assoc($result)) {
     $bookings[] = $row;
 }
 
-// 4. Set header agar browser tahu ini adalah JSON
-header('Content-Type: application/json');
 echo json_encode($bookings);
-
-// Tutup statement
-mysqli_stmt_close($stmt);
 ?>
